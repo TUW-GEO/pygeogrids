@@ -44,14 +44,14 @@ jobs:
           mkdir -p artifacts
           uv pip freeze > artifacts/env_py${{ matrix.python-version }}_${{ matrix.os }}.txt
       - name: Run unit tests
-        run: uv run pytest
+        run: uv run pytest --cov-report xml
       - name: Upload coverage
         continue-on-error: true
-        run: uvx coveralls --service=github-actions
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COVERALLS_FLAG_NAME: py${{ matrix.python-version }}-${{ matrix.os }}
-          COVERALLS_PARALLEL: true
+        uses: coverallsapp/github-action@v2
+        with:
+          file: coverage.xml
+          flag-name: py${{ matrix.python-version }}-${{ matrix.os }}
+          parallel: true
       - name: Upload artifacts
         uses: actions/upload-artifact@v6
         with:
@@ -85,14 +85,14 @@ jobs:
           uv pip install "gdal==$(gdal-config --version)"
           uv run --no-sync python -c "from osgeo import ogr; print('GDAL', ogr.GetDriverByName('ESRI Shapefile') is not None)"
       - name: Run unit tests
-        run: uv run --no-sync pytest -rs
+        run: uv run --no-sync pytest -rs --cov-report xml
       - name: Upload coverage
         continue-on-error: true
-        run: uvx coveralls --service=github-actions
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COVERALLS_FLAG_NAME: py3.12-ubuntu-gdal
-          COVERALLS_PARALLEL: true
+        uses: coverallsapp/github-action@v2
+        with:
+          file: coverage.xml
+          flag-name: py3.12-ubuntu-gdal
+          parallel: true
 
   build:
     # pygeogrids is pure Python: one sdist and one universal wheel
@@ -118,15 +118,13 @@ jobs:
     needs: [test, test_gdal]
     if: always()
     runs-on: ubuntu-latest
-    container: python:3-slim
     steps:
       # Send the coverage reports to Coveralls.io
       - name: Finish coverage
         continue-on-error: true
-        run: |
-          pip3 install --upgrade coveralls && coveralls --service=github-actions --finish
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: coverallsapp/github-action@v2
+        with:
+          parallel-finished: true
 
   publish:
     # Upload sdist and wheel to PyPI for version tags
