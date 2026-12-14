@@ -2,6 +2,11 @@
 Changelog
 =========
 
+Unreleased
+==========
+- Fix ``lonlat2cell`` for points at lat=90, which were put into the
+  southernmost cell of the next longitude column (issue #95)
+
 Version v0.6.0
 ==============
 - Project setup moved to ``pyproject.toml`` with hatchling and hatch-vcs;

@@ -1223,6 +1223,8 @@ def lonlat2cell(lon, lat, cellsize=5.0, cellsize_lon=None, cellsize_lat=None):
     if cellsize_lat is None:
         cellsize_lat = cellsize
     y = np.floor((np.double(lat) + (np.double(90.0) + 1e-9)) / cellsize_lat)
+    # lat=90 would give a row one past the last; put it in the last row
+    y = np.minimum(y, np.ceil(np.double(180.0) / cellsize_lat) - 1)
     x = np.floor((np.double(lon) + (np.double(180.0) + 1e-9)) / cellsize_lon)
     cells = np.int32(x * (np.double(180.0) / cellsize_lat) + y)
 

@@ -67,6 +67,17 @@ class Test_lonlat2cell(unittest.TestCase):
         cells = lonlat2cell(lons, lats)
         assert list(cells) == [31, 31, 31]
 
+    def testlonlat2cell_north_pole(self):
+        """
+        Points at lat=90 must fall into the northernmost cell of their own
+        longitude column, not overflow into the next column (issue #95).
+        """
+        lons = [-180, 179, 0]
+        lats = [90, 90, 90]
+        cells = lonlat2cell(lons, lats)
+        assert list(cells) == list(lonlat2cell(lons, [89, 89, 89]))
+        assert list(cells) == [35, 2591, 1331]
+
 
 class TestFindNearestNeighbor(unittest.TestCase):
 
