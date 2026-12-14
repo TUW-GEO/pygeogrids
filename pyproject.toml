@@ -76,5 +76,5 @@ exclude = ["docs/_build", "docs/api", "docs/_rst"]
 
 [tool.pytest.ini_options]
 addopts = "--cov pygeogrids --cov-report term-missing --verbose"
-norecursedirs = ["dist", "build", ".tox"]
+norecursedirs = ["dist", "build"]
 testpaths = ["tests"]

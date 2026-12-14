@@ -3,8 +3,6 @@
 *.py[cod]
 *.so
 *.cfg
-!.isort.cfg
-!setup.cfg
 *.orig
 *.log
 *.pot
@@ -31,7 +29,6 @@ tags
 # Unittest and coverage
 htmlcov/*
 .coverage
-.tox
 junit.xml
 coverage.xml
 .pytest_cache/

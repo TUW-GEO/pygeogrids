@@ -2,8 +2,6 @@
 [run]
 branch = True
 source = pygeogrids
-omit =
-    src/pygeogrids/_version.py
 
 [paths]
 source =
