@@ -9,7 +9,7 @@ readme = { file = "README.rst", content-type = "text/x-rst" }
 license = "MIT"
 license-files = ["LICENSE.txt"]
 authors = [{ name = "TU Wien", email = "remote.sensing@geo.tuwien.ac.at" }]
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 classifiers = [
     "Development Status :: 4 - Beta",
     "Programming Language :: Python",
