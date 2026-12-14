@@ -8,7 +8,10 @@ Version v0.6.0
   ``setup.py``, ``setup.cfg`` and ``test-requirements.txt`` were removed
 - Development dependencies are managed with uv (``uv.lock``); the conda
   environment files were removed and the docs are built with pip on Read the Docs
-- Supported Python versions are now 3.11 to 3.14 (Python 3.10 support dropped)
+- Supported Python versions are now 3.11.5 to 3.14 (``requires-python >=3.11.5``;
+  previously ``>=3.8``)
+- Error and warning messages for missing optional dependencies (matplotlib,
+  cartopy, GDAL) no longer suggest conda
 - CI runs the tests with uv on Linux, Windows and macOS, plus one Linux job
   with GDAL, and uploads to PyPI for version tags
 
