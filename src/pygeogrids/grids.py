@@ -172,7 +172,8 @@ class BasicGrid(object):
         necessary
 
         """
-        lon = np.atleast_1d(lon)
+        # copy lon, it may be modified in place below
+        lon = np.atleast_1d(np.array(lon))
         lat = np.atleast_1d(lat)
         if gpis is not None:
             gpis = np.atleast_1d(gpis)

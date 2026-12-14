@@ -5,6 +5,17 @@ Changelog
 Unreleased changes in master branch
 ===================================
 
+Version v0.5.4
+==============
+- Fix ``GeodeticDatum.EllM`` (meridian radius of curvature), which returned
+  ``a / |sin(lat)|**3`` instead of ``a * (1 - e^2) / (1 - e^2 * sin(lat)**2)**1.5``.
+  This also fixes ``GeodeticDatum.GaussianRadi``.
+- ``BasicGrid`` no longer modifies the passed ``lon`` array in place when
+  transforming longitudes from (0, 360] to (-180, 180]
+- ``GeodeticDatum.toECEF``, ``ParallelRadi``, ``GeocentricDistance`` and
+  ``MeridianArcDist`` now work with list and array inputs (previously raised
+  ``AttributeError`` or ``GeodError``)
+
 Version v0.5.3
 ==============
 - Subgrid from shapefile now allows to use all features from a .shp file

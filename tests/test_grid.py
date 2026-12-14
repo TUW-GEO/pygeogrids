@@ -705,6 +705,8 @@ def test_BasicGrid_transform_lon():
     with pytest.warns(UserWarning):
         grid = BasicGrid(lon_pos, lat)
         assert np.all(grid.arrlon == lon_centered)
+    # the input array must not be modified
+    assert np.all(lon_pos == np.asarray([0, 90, 180, 270]))
 
     # case 2: no warning and transform
     grid = BasicGrid(lon_pos, lat, transform_lon=True)

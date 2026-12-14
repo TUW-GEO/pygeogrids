@@ -84,9 +84,8 @@ class GeodeticDatum:
         x, y, z : np.array
             3D cartesian coordinates
         """
-        if _element_iterable(lat) and lat.shape == lon.shape:
-            lat = np.array(lat, dtype=np.float64)
-            lon = np.array(lon, dtype=np.float64)
+        lat = np.asarray(lat, dtype=np.float64)
+        lon = np.asarray(lon, dtype=np.float64)
 
         N = self.EllN(lat)
         lon = np.deg2rad(lon)
@@ -291,10 +290,10 @@ class GeodeticDatum:
         dist : np.array, float
             Meridian arc distance
         """
-        if _element_iterable(lat1) and lat1.shape == lat2.shape:
-            lat1 = np.array(lat1, dtype=np.float64)
-            lat2 = np.array(lat2, dtype=np.float64)
-        fazi, bazi, dist = self.geod.inv(0.0, lat1, 0.0, lat2)
+        lat1, lat2 = np.broadcast_arrays(np.asarray(lat1, dtype=np.float64),
+                                         np.asarray(lat2, dtype=np.float64))
+        lon = np.zeros_like(lat1)
+        fazi, bazi, dist = self.geod.inv(lon, lat1, lon, lat2)
         return dist
 
 

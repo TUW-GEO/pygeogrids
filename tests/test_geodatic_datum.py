@@ -98,5 +98,28 @@ class test_GeodaticDatum(unittest.TestCase):
         nptest.assert_allclose(self.datum.GaussianRadi(lats), expected,
                                rtol=1e-12)
 
+    def test_array_and_list_input(self):
+        lats = [0., 45., 90.]
+        lons = [0., 10., 20.]
+        for lat_in, lon_in in [(lats, lons), (np.array(lats), np.array(lons))]:
+            x, y, z = self.datum.toECEF(lon_in, lat_in)
+            for i in range(3):
+                nptest.assert_allclose(
+                    [x[i], y[i], z[i]],
+                    self.datum.toECEF(lons[i], lats[i]))
+                nptest.assert_allclose(
+                    self.datum.ParallelRadi(lat_in)[i],
+                    self.datum.ParallelRadi(lats[i]))
+                nptest.assert_allclose(
+                    self.datum.GeocentricDistance(lon_in, lat_in)[i],
+                    self.datum.GeocentricDistance(lons[i], lats[i]))
+
+        dist = self.datum.MeridianArcDist(np.array([0., 10.]),
+                                          np.array([10., 20.]))
+        nptest.assert_allclose(dist, [self.datum.MeridianArcDist(0., 10.),
+                                      self.datum.MeridianArcDist(10., 20.)])
+        nptest.assert_allclose(self.datum.MeridianArcDist([0., 10.], [10., 20.]),
+                               dist)
+
 if __name__ == "__main__":
     unittest.main()
