@@ -229,7 +229,7 @@ class GeodeticDatum:
         if _element_iterable(lat):
             lat = np.array(lat, dtype=np.float64)
         return (self.geod.a * (1 - self.geod.es)) / (
-            (1 - self.geod.es) * (np.sin(np.deg2rad(lat)) ** 2) ** (3.0 / 2.0)
+            (1 - self.geod.es * np.sin(np.deg2rad(lat)) ** 2) ** (3.0 / 2.0)
         )
 
     def GaussianRadi(self, lat):

@@ -73,5 +73,30 @@ class test_GeodaticDatum(unittest.TestCase):
             (great_circle_dist, parallel_dist)
 
 
+    def test_EllM(self):
+        a, b = self.datum.geod.a, self.datum.geod.b
+        nptest.assert_allclose(self.datum.EllM(0.), b ** 2 / a, rtol=1e-12)
+        nptest.assert_allclose(self.datum.EllM(90.), a ** 2 / b, rtol=1e-12)
+
+        # meridian radius from the geodesic length of a short meridian segment
+        lats = np.array([0., 30., 45., 60., 89.])
+        d = 1e-4
+        __, __, dist = self.datum.geod.inv(np.zeros_like(lats), lats - d / 2,
+                                           np.zeros_like(lats), lats + d / 2)
+        nptest.assert_allclose(self.datum.EllM(lats),
+                               dist / np.deg2rad(d), atol=1e-2)
+
+    def test_GaussianRadi(self):
+        a, b = self.datum.geod.a, self.datum.geod.b
+        nptest.assert_allclose(self.datum.GaussianRadi(0.), b, rtol=1e-12)
+        nptest.assert_allclose(self.datum.GaussianRadi(90.), a ** 2 / b,
+                               rtol=1e-12)
+
+        lats = np.array([30., 45., 60.])
+        es = self.datum.geod.es
+        expected = a * np.sqrt(1 - es) / (1 - es * np.sin(np.deg2rad(lats)) ** 2)
+        nptest.assert_allclose(self.datum.GaussianRadi(lats), expected,
+                               rtol=1e-12)
+
 if __name__ == "__main__":
     unittest.main()
