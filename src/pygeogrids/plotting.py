@@ -32,13 +32,13 @@ try:
     import matplotlib as mp
 except ImportError:
     warnings.warn("Matplotlib is necessary for plotting grids. "
-                  "Call `conda install matplotlib`")
+                  "Call `pip install matplotlib`")
 try:
     import cartopy
     import cartopy.crs as ccrs
 except ImportError:
     warnings.warn("Cartopy is necessary for plotting grids."
-                  "Call `conda install cartopy`")
+                  "Call `pip install cartopy`")
 
 import numpy as np
 import pygeogrids.grids as grids

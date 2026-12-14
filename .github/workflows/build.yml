@@ -1,137 +1,159 @@
-# This workflow will install Python dependencies and run tests on
-# windows and linux systems with a variety of Python versions
+# Run the tests on linux, windows and macos with all supported Python
+# versions, build sdist and wheel, and upload them to PyPI for version tags.
+# Dependencies are managed with uv (see pyproject.toml and uv.lock).
 
-# For more information see:
-# https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
-
-name: Automated Tests
+name: CI/CD
 
 on:
   push:
   pull_request:
   workflow_dispatch:
-  schedule:
+  schedule: # only upstream, won't trigger on forks!
     - cron: '0 0 * * *' # daily
 
 jobs:
-  build:
-    name: py${{ matrix.python-version }}@${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        include:
-          - os: "ubuntu-latest"
-            python-version: '3.9'  # first supported
-          - os: "windows-latest"
-            python-version: '3.9'  # first supported
-          - os: "macos-latest"
-            python-version: '3.9'  # first supported
-          - os: "ubuntu-latest"
-            python-version: '3.12'  # latest supported
-          - os: "windows-latest"
-            python-version: '3.12'  # latest supported
-          - os: "macos-latest"
-            python-version: '3.12'  # latest supported
 
+  test:
+    name: py${{ matrix.python-version }}@${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
+        os: ["ubuntu-latest", "windows-latest", "macos-latest"]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: true
-      - uses: conda-incubator/setup-miniconda@v3
+          fetch-depth: 0  # full history and tags for the version number
+      - uses: astral-sh/setup-uv@v7
         with:
-          miniconda-version: "latest"
-          auto-update-conda: true
           python-version: ${{ matrix.python-version }}
-          #environment-file: environment.yml   # we use setup.cfg dependencies only
-          activate-environment: pygeogrids
-          auto-activate-base: false
-      - name: Print environment infos
-        shell: bash -l {0}
+          enable-cache: true
+      - name: Install package and dependencies
+        run: uv sync --locked
+      - name: Print infos
+        shell: bash
         run: |
-          conda info -a
-          conda list
-          pip list
-          which pip
-          which python
-      - name: Export Environment
-        shell: bash -l {0}
+          git status
+          uv run python --version
+          uv pip list
+      - name: Export environment
+        shell: bash
         run: |
           mkdir -p artifacts
-          filename=env_py${{ matrix.python-version }}_${{ matrix.os }}.yml
-          conda env export --no-builds | grep -v "prefix" > artifacts/$filename
-      - name: Install package and test
-        shell: bash -l {0}
-        run: |
-          pip install -e ".[testing]"
-          pytest
-      - name: Upload Coverage
-        shell: bash -l {0}
+          uv pip freeze > artifacts/env_py${{ matrix.python-version }}_${{ matrix.os }}.txt
+      - name: Run unit tests
+        run: uv run pytest
+      - name: Upload coverage
         continue-on-error: true
-        run: |
-          pip install coveralls && coveralls --service=github-actions
+        run: uvx coveralls --service=github-actions
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COVERALLS_FLAG_NAME: ${{ matrix.python-version }}
+          COVERALLS_FLAG_NAME: py${{ matrix.python-version }}-${{ matrix.os }}
           COVERALLS_PARALLEL: true
-      - name: Create wheel and dist package
-        shell: bash -l {0}
-        run: |
-          pip install setuptools_scm
-          if [ ${{ matrix.os }} == "ubuntu-latest" ]
-          then
-            # build dist on linux
-            python setup.py sdist --dist-dir artifacts/dist
-          fi
-          pip install wheel
-          python setup.py bdist_wheel --dist-dir artifacts/dist
-          ls artifacts/dist
-      - name: Upload Artifacts
-        uses: actions/upload-artifact@v4
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v6
         with:
           name: Artifacts-py${{ matrix.python-version }}-${{ matrix.os }}
           path: artifacts/*
 
-  coveralls:
-    name: Submit Coveralls 👚
-    needs: build
+  test_gdal:
+    # GDAL (needed for the shapefile features) is not pip-installable without
+    # the system library, so these tests only run here; elsewhere they skip.
+    name: py3.12@ubuntu-latest with GDAL
+    runs-on: ubuntu-latest
+    env:
+      # uv-managed Python ships the headers needed to compile the GDAL bindings
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+          enable-cache: true
+      - name: Install system GDAL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgdal-dev gdal-bin
+      - name: Install package, dependencies and GDAL bindings
+        run: |
+          uv sync --locked
+          uv pip install "gdal==$(gdal-config --version)"
+          uv run --no-sync python -c "from osgeo import ogr; print('GDAL', ogr.GetDriverByName('ESRI Shapefile') is not None)"
+      - name: Run unit tests
+        run: uv run --no-sync pytest -rs
+      - name: Upload coverage
+        continue-on-error: true
+        run: uvx coveralls --service=github-actions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COVERALLS_FLAG_NAME: py3.12-ubuntu-gdal
+          COVERALLS_PARALLEL: true
+
+  build:
+    # pygeogrids is pure Python: one sdist and one universal wheel
+    name: Build sdist and wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+      - name: Build
+        run: uv build --out-dir dist
+      - name: Check distributions
+        run: uvx twine check --strict dist/*
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: dist
+          path: dist/*
+
+  wrapup:
+    name: Wrap-Up
+    needs: [test, test_gdal]
+    if: always()
     runs-on: ubuntu-latest
     container: python:3-slim
     steps:
-      - name: Finalize Coveralls Parallel Build
+      # Send the coverage reports to Coveralls.io
+      - name: Finish coverage
         continue-on-error: true
         run: |
-          pip3 install --upgrade coveralls
-          coveralls --finish
+          pip3 install --upgrade coveralls && coveralls --service=github-actions --finish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COVERALLS_SERVICE_NAME: github-actions
 
   publish:
-    name: Upload to PyPI 🚀
+    # Upload sdist and wheel to PyPI for version tags
+    name: Upload to PyPI
     if: |
-        startsWith(github.ref, 'refs/tags/v') &&
-        startsWith(github.repository, 'TUW-GEO')
-    needs: build
+      startsWith(github.ref, 'refs/tags/v') &&
+      startsWith(github.repository, 'TUW-GEO')
+    needs: [test, test_gdal, build]
     runs-on: ubuntu-latest
     steps:
       - name: Print environment variables
         run: |
           echo "GITHUB_REF = $GITHUB_REF"
           echo "GITHUB_REPOSITORY = $GITHUB_REPOSITORY"
-      - name: Download Artifacts
-        uses: actions/download-artifact@v4
+      - name: Download artifacts
+        uses: actions/download-artifact@v6
         with:
-          path: Artifacts
-          pattern: Artifacts-*
-          merge-multiple: true
+          name: dist
+          path: dist
       - name: Display downloaded files
-        run: ls -aR
+        run: ls -aR dist
       - name: Upload to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           skip-existing: true
           verbose: true
           verify-metadata: true
-          packages-dir: Artifacts/dist/
-          user: __token__
-          password: ${{ secrets.PYPI_API_TOKEN }} # this needs to be uploaded to github actions secrets
+          packages-dir: dist/
+          # token needs to be uploaded to github actions secrets
+          password: ${{ secrets.PYPI_API_TOKEN }}

@@ -69,10 +69,19 @@ against our master branch for new features or bug fixes.
 Development setup
 -----------------
 
-For Development we recommend a ``conda`` environment. You can create one
-including test dependencies and debugger by running
-``conda env create -f environment.yml``. This will create a new ``pygeogrids``
-environment which you can activate by using ``source activate pygeogrids``.
+The project is managed with `uv <https://docs.astral.sh/uv/>`_. To set up a
+development environment with all dependencies (from ``uv.lock``) and run the
+tests:
+
+.. code::
+
+    uv sync
+    uv run pytest
+
+The shapefile features need GDAL, which is not installed by ``uv sync``. Install
+the system GDAL library and then the matching Python bindings, e.g.
+``uv pip install "gdal==$(gdal-config --version)"``; without GDAL the shapefile
+tests are skipped.
 
 Guidelines
 ----------

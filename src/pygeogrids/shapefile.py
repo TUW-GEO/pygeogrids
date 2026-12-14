@@ -97,7 +97,7 @@ def get_gad_grid_points(grid, gadm_shp_path, level, name=None, oid=None):
 
     else:
         raise ImportError("Could not import ogr from osgeo. "
-                          "Please install them via `conda install geos gdal` first.")
+                          "Please install GDAL and its Python bindings first.")
 
 
 class ShpReader:
@@ -137,7 +137,7 @@ class ShpReader:
         """
         if not ogr_installed:
             raise ImportError("Could not import ogr from osgeo. "
-                              "Please install them via `conda install geos gdal` first.")
+                              "Please install GDAL and its Python bindings first.")
         self.shp_path = shp_path
         self.driver = driver
         self._init_open_shp()

@@ -2,8 +2,15 @@
 Changelog
 =========
 
-Unreleased changes in master branch
-===================================
+Version v0.6.0
+==============
+- Project setup moved to ``pyproject.toml`` with hatchling and hatch-vcs;
+  ``setup.py``, ``setup.cfg`` and ``test-requirements.txt`` were removed
+- Development dependencies are managed with uv (``uv.lock``); the conda
+  environment files were removed and the docs are built with pip on Read the Docs
+- Supported Python versions are now 3.10 to 3.14
+- CI runs the tests with uv on Linux, Windows and macOS, plus one Linux job
+  with GDAL, and uploads to PyPI for version tags
 
 Version v0.5.4
 ==============

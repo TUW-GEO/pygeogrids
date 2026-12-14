@@ -1,8 +1,81 @@
 [build-system]
-# AVOID CHANGING REQUIRES: IT WILL BE UPDATED BY PYSCAFFOLD!
-requires = ["setuptools>=46.1.0", "setuptools_scm[toml]>=5", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
 
-[tool.setuptools_scm]
-# See configuration details in https://github.com/pypa/setuptools_scm
-version_scheme = "no-guess-dev"
+[project]
+name = "pygeogrids"
+description = "Module for creation and handling of discrete global grids"
+readme = { file = "README.rst", content-type = "text/x-rst" }
+license = "MIT"
+license-files = ["LICENSE.txt"]
+authors = [{ name = "TU Wien", email = "remote.sensing@geo.tuwien.ac.at" }]
+requires-python = ">=3.10"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "numpy",
+    "pandas",
+    "netCDF4",
+    "pyproj",
+    "pykdtree",
+    "scipy",
+]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+docs = [
+    "sphinx",
+    "ipykernel",
+    "nbconvert",
+    "matplotlib",
+    "nbsphinx",
+    "sphinx_rtd_theme",
+]
+
+[project.urls]
+Homepage = "https://github.com/TUW-GEO/pygeogrids/"
+Documentation = "https://pygeogrids.readthedocs.org/"
+
+[dependency-groups]
+test = [
+    "pytest",
+    "pytest-cov",
+]
+dev = [
+    { include-group = "test" },
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.version]
+source = "vcs"
+raw-options = { version_scheme = "no-guess-dev" }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pygeogrids"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/",
+    "tests/",
+    "docs/",
+    "README.rst",
+    "CHANGELOG.rst",
+    "AUTHORS.rst",
+    "LICENSE.txt",
+]
+exclude = ["docs/_build", "docs/api", "docs/_rst"]
+
+[tool.pytest.ini_options]
+addopts = "--cov pygeogrids --cov-report term-missing --verbose"
+norecursedirs = ["dist", "build", ".tox"]
+testpaths = ["tests"]

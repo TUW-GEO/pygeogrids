@@ -15,16 +15,7 @@ import shutil
 import subprocess
 
 # Create kernel for notebooks
-on_rtd = "READTHEDOCS" in os.environ and os.environ["READTHEDOCS"]
-if on_rtd:
-    rtd_project = os.environ["READTHEDOCS_PROJECT"]
-    rtd_version = os.environ["READTHEDOCS_VERSION"]
-    interpreter = (
-        f"/home/docs/checkouts/readthedocs.org/user_builds/{rtd_project}/"
-        f"conda/{rtd_version}/bin/python"
-    )
-else:
-    interpreter = "python"
+interpreter = sys.executable
 
 print("Installing kernel")
 subprocess.run(
@@ -35,9 +26,9 @@ subprocess.run(
         "install",
         "--user",
         "--name",
-        "conda-env-pygeogrids-py",
+        "pygeogrids",
         "--display-name",
-        "Python [conda env:pygeogrids]"
+        "Python [pygeogrids]"
     ],
     check=True,
     capture_output=True,
